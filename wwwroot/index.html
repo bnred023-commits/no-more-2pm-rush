@@ -160,6 +160,15 @@
 
 		<h2 style="margin-top: 22px;">✦ ROOM OPEN/CLOSE &amp; QUOTA</h2>
 		<div id="adminFacilitiesBody" class="grid"></div>
+
+		<h2 style="margin-top: 22px;">✦ SCHEDULE MAINTENANCE CLOSURE</h2>
+		<div class="row" style="margin-bottom: 10px;">
+			<select id="closureFacility"></select>
+			<input id="closureDate" type="date" />
+			<input id="closureReason" placeholder="Reason (e.g. AC Maintenance)" style="width: 220px;" />
+			<button type="button" class="btn-warn" onclick="addClosure()">+ Close Date</button>
+		</div>
+		<div id="adminClosuresBody"></div>
 	</section>
 </div>
 
@@ -430,6 +439,30 @@
 				</div>
 			</div>
 		`).join("");
+
+		const closureSelect = document.getElementById("closureFacility");
+		closureSelect.innerHTML = res.data.facilities.map(f => `<option value="${f.id}">${f.name}</option>`).join("");
+		const closureDateEl = document.getElementById("closureDate");
+		if (!closureDateEl.value) closureDateEl.value = state.selectedDate;
+
+		const closuresEl = document.getElementById("adminClosuresBody");
+		closuresEl.innerHTML = !res.data.closures.length
+			? `<p style="color:var(--muted); font-size:0.84rem;">No scheduled maintenance closures.</p>`
+			: `
+				<table>
+					<thead><tr><th>Date</th><th>Facility</th><th>Reason</th><th>Action</th></tr></thead>
+					<tbody>
+						${res.data.closures.map(c => `
+							<tr>
+								<td>${c.closedDate}</td>
+								<td>${c.facilityName}</td>
+								<td>${c.reason}</td>
+								<td><button class="btn-ok" onclick="reopenClosure(${c.id})">Reopen</button></td>
+							</tr>
+						`).join("")}
+					</tbody>
+				</table>
+			`;
 	}
 
 	async function checkIn(id) {
@@ -461,6 +494,25 @@
 			body: JSON.stringify({ isOpen, maxCapacity })
 		});
 		toast(res.data.message || res.data.error || "Updated", res.ok ? "ok" : "err");
+		await init();
+	}
+
+	async function addClosure() {
+		const facilityId = Number(document.getElementById("closureFacility").value);
+		const closedDate = document.getElementById("closureDate").value;
+		const reason = document.getElementById("closureReason").value;
+		const res = await api("/api/admin/closures", {
+			method: "POST",
+			body: JSON.stringify({ facilityId, closedDate, reason })
+		});
+		toast(res.ok ? `Scheduled closure for ${closedDate}.` : (res.data.error || "Failed to schedule closure."), res.ok ? "ok" : "err");
+		if (res.ok) document.getElementById("closureReason").value = "";
+		await init();
+	}
+
+	async function reopenClosure(id) {
+		const res = await api(`/api/admin/closures/${id}`, { method: "DELETE" });
+		toast(res.ok ? "Date reopened for booking." : "Unable to reopen date.", res.ok ? "ok" : "err");
 		await init();
 	}
 

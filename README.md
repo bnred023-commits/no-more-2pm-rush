@@ -29,6 +29,41 @@ Google Forms hit four hard limits on the factory floor:
 
 ---
 
+## System Flow
+
+```mermaid
+flowchart TD
+    A["Staff Phone / PC"] --> B{"FactorySubnetMiddleware<br/>(Factory Wi-Fi / LAN?)"}
+    B -- "No (Off-site)" --> B1["403 Forbidden<br/>Blocked outside factory"]
+    B -- "Yes (On-site)" --> C{"Authentication<br/>(Dual-Mode)"}
+
+    C -- "Production" --> C1["Microsoft Entra ID SSO<br/>(OIDC Code + JWKS id_token)"]
+    C -- "Local Demo" --> C2["Local Demo Login<br/>(PasswordHasher)"]
+    C1 --> D["HttpOnly Cookie<br/>(Employee / Admin Jimmy)"]
+    C2 --> D
+
+    D --> E{"Role"}
+
+    E -- "Employee" --> F["Pick Date (Today to +2 Days)<br/>Fitness / Badminton / Japanese Rest."]
+    F --> G{"Room Open & Not Closed<br/>on Selected Date?"}
+    G -- "No" --> G1["Show Closed + Reason"]
+    G -- "Yes" --> H["Book Seat<br/>(Serializable DB Transaction)"]
+    H --> I{"Active Seats under Max<br/>& No Duplicate?"}
+    I -- "No" --> I1["409 Slot Full<br/>(Zero Overbooking)"]
+    I -- "Yes" --> J["Status: Confirmed"]
+    J -- "Self-Cancel anytime" --> J1["Status: Cancelled<br/>(Seat Freed Immediately)"]
+
+    J --> K{"Checked in within<br/>30-Min Window?"}
+    K -- "Yes (Admin Check-in)" --> L["Status: CheckedIn"]
+    K -- "No (Past +30 min)" --> M["Auto-Release: NoShow<br/>(Seat Returned to Live Count)"]
+    M --> N["Waiting Staff at Door<br/>Admin Registers Walk-in"]
+    N --> O["Status: WalkIn<br/>(Serializable Seat Check)"]
+
+    E -- "Admin (Jimmy)" --> P["Admin Controls<br/>Check-in / Walk-in / Close Room / Maintenance Date"]
+```
+
+---
+
 ## Project Structure
 
 ```text
