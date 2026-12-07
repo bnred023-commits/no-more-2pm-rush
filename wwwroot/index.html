@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>No More 2 PM Rush — Factory Clubhouse Booking</title>
+	<style>
+		:root {
+			--bg: #03103a;
+			--bg-deep: #01071c;
+			--card: rgba(12, 29, 82, 0.72);
+			--border: rgba(191, 219, 254, 0.25);
+			--ink: #f1f5f9;
+			--sub: #bfdbfe;
+			--muted: #94a3b8;
+			--acc: #3b82f6;
+			--ok: #34d399;
+			--warn: #fbbf24;
+			--err: #fb7185;
+			--mono: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+			--sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+		}
+		* { box-sizing: border-box; }
+		body {
+			margin: 0;
+			min-height: 100vh;
+			background: linear-gradient(180deg, #0c1d52 0%, var(--bg) 45%, var(--bg-deep) 100%);
+			color: var(--ink);
+			font-family: var(--sans);
+			padding: 18px 14px 48px;
+		}
+		.wrap { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+		.topbar {
+			display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+			padding-bottom: 14px; border-bottom: 1px dotted var(--border);
+		}
+		.brand h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.01em; }
+		.brand p { margin: 4px 0 0; font-size: 0.82rem; color: var(--sub); font-family: var(--mono); }
+		.card {
+			background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 16px;
+		}
+		.demo-bar {
+			display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between;
+			background: rgba(1, 7, 28, 0.65); border: 1px dotted rgba(147, 197, 253, 0.35);
+			border-radius: 6px; padding: 10px 14px; font-family: var(--mono); font-size: 0.76rem;
+		}
+		.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+		.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; }
+		button {
+			cursor: pointer; border: 1px solid rgba(191, 219, 254, 0.35); background: rgba(12, 29, 82, 0.6);
+			color: var(--ink); font-family: var(--mono); font-size: 0.76rem; padding: 7px 12px; border-radius: 4px;
+			transition: background 0.15s, border-color 0.15s;
+		}
+		button:hover:not(:disabled) { background: rgba(59, 130, 246, 0.28); border-color: #60a5fa; }
+		button:disabled { opacity: 0.45; cursor: not-allowed; }
+		.btn-primary { background: rgba(59, 130, 246, 0.32); border-color: var(--acc); font-weight: 600; }
+		.btn-ok { background: rgba(52, 211, 153, 0.16); border-color: var(--ok); color: var(--ok); }
+		.btn-err { background: rgba(251, 113, 133, 0.14); border-color: var(--err); color: #fecdd3; }
+		.btn-warn { background: rgba(251, 191, 36, 0.14); border-color: var(--warn); color: var(--warn); }
+		input, select {
+			background: rgba(1, 7, 28, 0.72); border: 1px solid var(--border); color: var(--ink);
+			padding: 7px 10px; border-radius: 4px; font-size: 0.85rem;
+		}
+		.pill {
+			display: inline-block; padding: 2px 8px; border-radius: 999px; font-family: var(--mono); font-size: 0.7rem;
+			border: 1px solid var(--border); color: var(--sub);
+		}
+		.pill-ok { border-color: var(--ok); color: var(--ok); background: rgba(52, 211, 153, 0.12); }
+		.pill-warn { border-color: var(--warn); color: var(--warn); background: rgba(251, 191, 36, 0.12); }
+		.pill-err { border-color: var(--err); color: var(--err); background: rgba(251, 113, 133, 0.12); }
+		.slot-row {
+			display: flex; align-items: center; justify-content: space-between; gap: 10px;
+			padding: 10px; margin-top: 10px; border-radius: 4px;
+			background: rgba(1, 7, 28, 0.55); border: 1px dotted rgba(191, 219, 254, 0.22);
+		}
+		.slot-meta { font-size: 0.82rem; }
+		.slot-meta small { display: block; color: var(--muted); font-family: var(--mono); font-size: 0.72rem; margin-top: 2px; }
+		.toast {
+			padding: 10px 14px; border-radius: 4px; font-size: 0.85rem; display: none;
+			border-left: 3px solid var(--acc); background: rgba(1, 7, 28, 0.85);
+		}
+		.toast.show { display: block; }
+		.toast.ok { border-left-color: var(--ok); color: #d1fae5; }
+		.toast.err { border-left-color: var(--err); color: #ffe4e6; }
+		table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 10px; }
+		th, td { text-align: left; padding: 8px 6px; border-bottom: 1px dotted rgba(191, 219, 254, 0.18); }
+		th { font-family: var(--mono); font-size: 0.72rem; color: var(--sub); text-transform: uppercase; }
+		h2 { margin: 0 0 10px; font-size: 0.9rem; font-family: var(--mono); letter-spacing: 0.12em; color: var(--sub); }
+		h3 { margin: 0; font-size: 1rem; }
+		.hidden { display: none !important; }
+	</style>
+</head>
+<body>
+<div class="wrap">
+	<header class="topbar">
+		<div class="brand">
+			<h1>✦ No More 2 PM Rush</h1>
+			<p>Factory Clubhouse Intranet Booking · ASP.NET Core (.NET)</p>
+		</div>
+		<div id="userBox" class="row"></div>
+	</header>
+
+	<!-- Interactive Interview Demo Controls -->
+	<section class="demo-bar">
+		<div class="row">
+			<span>Bangkok Time: <strong id="serverClock">--:--</strong></span>
+			<button type="button" onclick="setDemoClock('06:10')">06:10 (Check-in)</button>
+			<button type="button" class="btn-warn" onclick="setDemoClock('06:35')">06:35 (+30m No-Show)</button>
+			<button type="button" onclick="setDemoClock('')">Real Time</button>
+		</div>
+		<div class="row">
+			<button type="button" class="btn-err" onclick="testOffsiteBlock()">Test Off-Site 403</button>
+		</div>
+	</section>
+
+	<div id="toast" class="toast" role="status"></div>
+
+	<!-- Login Card (Dual-Mode: Microsoft SSO + 1-Click Local Demo) -->
+	<section id="loginCard" class="card hidden">
+		<h2>✦ SIGN IN (FACTORY INTRANET)</h2>
+		<div class="row" style="margin-bottom: 12px;">
+			<button type="button" class="btn-primary" onclick="signInMicrosoft()">Sign in with Microsoft (Entra ID SSO)</button>
+			<span id="authModeHint" class="pill">Mode: LocalDemo</span>
+		</div>
+		<p style="margin: 0 0 10px; font-size: 0.84rem; color: var(--muted);">
+			Local Demo quick sign-in (password: <code>demo1234</code>):
+		</p>
+		<div class="row">
+			<button type="button" class="btn-ok" onclick="demoLogin('EMP101')">Employee · Somchai (EMP101)</button>
+			<button type="button" class="btn-ok" onclick="demoLogin('EMP103')">Employee · Anan (EMP103)</button>
+			<button type="button" class="btn-primary" onclick="demoLogin('ADMIN01')">Admin · Jimmy (ADMIN01)</button>
+		</div>
+	</section>
+
+	<!-- Date Picker & Live Facilities -->
+	<section class="card">
+		<div class="row" style="justify-content: space-between; margin-bottom: 12px;">
+			<h2 style="margin: 0;">✦ LIVE AVAILABILITY (UP TO 2 DAYS AHEAD)</h2>
+			<div id="dateButtons" class="row"></div>
+		</div>
+		<div id="facilityGrid" class="grid"></div>
+	</section>
+
+	<!-- My Bookings (Employee Self-Cancel) -->
+	<section id="myBookingsCard" class="card hidden">
+		<h2>✦ MY BOOKINGS (SELF-CANCEL ANYTIME)</h2>
+		<div id="myBookingsBody"></div>
+	</section>
+
+	<!-- Admin (Jimmy) Door & Room Control Panel -->
+	<section id="adminCard" class="card hidden">
+		<h2>✦ ADMIN PANEL (JIMMY · DOOR CHECK-IN, WALK-IN &amp; ROOMS)</h2>
+		<div class="row" style="margin-bottom: 12px;">
+			<select id="walkInSlot"></select>
+			<input id="walkInCode" placeholder="Emp Code (e.g. EMP205)" style="width: 170px;" />
+			<input id="walkInName" placeholder="Employee Name" style="width: 180px;" />
+			<button type="button" class="btn-ok" onclick="registerWalkIn()">+ Register Walk-in</button>
+		</div>
+		<div id="adminRosterBody"></div>
+
+		<h2 style="margin-top: 22px;">✦ ROOM OPEN/CLOSE &amp; QUOTA</h2>
+		<div id="adminFacilitiesBody" class="grid"></div>
+	</section>
+</div>
+
+<script>
+	let state = { user: null, meta: null, selectedDate: null, adminFacilities: [] };
+
+	function toast(msg, kind = "ok") {
+		const el = document.getElementById("toast");
+		el.textContent = msg;
+		el.className = `toast show ${kind}`;
+	}
+
+	async function api(url, opts = {}) {
+		const res = await fetch(url, {
+			headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
+			...opts
+		});
+		const data = await res.json().catch(() => ({}));
+		return { ok: res.ok, status: res.status, data };
+	}
+
+	function addDays(yyyyMmDd, offset) {
+		const [y, m, d] = yyyyMmDd.split("-").map(Number);
+		const dt = new Date(Date.UTC(y, m - 1, d + offset));
+		return dt.toISOString().slice(0, 10);
+	}
+
+	async function init() {
+		const metaRes = await api("/api/meta");
+		state.meta = metaRes.data;
+		document.getElementById("serverClock").textContent =
+			state.meta.serverNow + (state.meta.clockOverride ? ` (Demo: ${state.meta.clockOverride})` : "");
+		document.getElementById("authModeHint").textContent = `Mode: ${state.meta.authMode}`;
+
+		if (!state.selectedDate) state.selectedDate = state.meta.today;
+		renderDateButtons();
+
+		const meRes = await api("/api/auth/me");
+		state.user = meRes.data.authenticated ? meRes.data.user : null;
+		renderUserBox();
+
+		await loadAvailability();
+		if (state.user) await loadMyBookings();
+		if (state.user?.role === "Admin") await loadAdminRoster();
+	}
+
+	function renderDateButtons() {
+		const today = state.meta.today;
+		const labels = ["Today", "Tomorrow", "Day +2"];
+		const container = document.getElementById("dateButtons");
+		container.innerHTML = [0, 1, 2].map(offset => {
+			const d = addDays(today, offset);
+			const active = d === state.selectedDate ? "btn-primary" : "";
+			return `<button type="button" class="${active}" onclick="selectDate('${d}')">${labels[offset]} (${d.slice(5)})</button>`;
+		}).join("");
+	}
+
+	function renderUserBox() {
+		const box = document.getElementById("userBox");
+		const loginCard = document.getElementById("loginCard");
+		const myCard = document.getElementById("myBookingsCard");
+		const adminCard = document.getElementById("adminCard");
+
+		if (!state.user) {
+			box.innerHTML = `<span class="pill">Not signed in</span>`;
+			loginCard.classList.remove("hidden");
+			myCard.classList.add("hidden");
+			adminCard.classList.add("hidden");
+		} else {
+			box.innerHTML = `
+				<span class="pill pill-ok">${state.user.displayName} · ${state.user.role}</span>
+				<button type="button" onclick="logout()">Sign out</button>
+			`;
+			loginCard.classList.add("hidden");
+			myCard.classList.remove("hidden");
+			adminCard.classList.toggle("hidden", state.user.role !== "Admin");
+		}
+	}
+
+	async function selectDate(d) {
+		state.selectedDate = d;
+		renderDateButtons();
+		await loadAvailability();
+		if (state.user?.role === "Admin") await loadAdminRoster();
+	}
+
+	async function demoLogin(code) {
+		const res = await api("/api/auth/demo-login", {
+			method: "POST",
+			body: JSON.stringify({ employeeCode: code, password: "demo1234" })
+		});
+		if (!res.ok) return toast("Login failed.", "err");
+		toast(`Signed in as ${res.data.user.displayName}`, "ok");
+		await init();
+	}
+
+	async function signInMicrosoft() {
+		if (state.meta?.microsoftSsoEnabled) {
+			window.location.href = "/api/auth/microsoft/login";
+			return;
+		}
+		const res = await api("/api/auth/microsoft/login");
+		toast(res.data.error || "Configure Microsoft SSO in appsettings.json to enable.", "err");
+	}
+
+	async function logout() {
+		await api("/api/auth/logout", { method: "POST" });
+		toast("Signed out.", "ok");
+		await init();
+	}
+
+	async function setDemoClock(hhmm) {
+		const res = await api("/api/demo/clock", {
+			method: "POST",
+			body: JSON.stringify({ simulatedTime: hhmm || null })
+		});
+		if (!res.ok) return toast(res.data.error || "Clock update failed.", "err");
+		toast(hhmm ? `Demo clock set to ${hhmm} — checking 30-min No-Show auto-release...` : "Reset to real Bangkok time.", "ok");
+		await init();
+	}
+
+	async function testOffsiteBlock() {
+		const res = await api("/api/meta", { headers: { "X-Demo-Offsite": "true" } });
+		toast(`HTTP ${res.status}: ${res.data.error}`, "err");
+	}
+
+	async function loadAvailability() {
+		const res = await api(`/api/availability?date=${encodeURIComponent(state.selectedDate)}`);
+		const grid = document.getElementById("facilityGrid");
+		if (!res.ok) {
+			grid.innerHTML = `<p style="color:var(--err)">${res.data.error || "Unable to load availability."}</p>`;
+			return;
+		}
+
+		grid.innerHTML = res.data.facilities.map(f => {
+			const badge = f.isOpen
+				? `<span class="pill pill-ok">Open · Max ${f.maxCapacity}</span>`
+				: `<span class="pill pill-err">Closed</span>`;
+
+			const slotsHtml = f.slots.map(s => {
+				let action = "";
+				if (s.myBookingId) {
+					action = s.myBookingStatus === "Confirmed"
+						? `<button class="btn-err" onclick="cancelBooking(${s.myBookingId})">Cancel (${s.myBookingStatus})</button>`
+						: `<span class="pill pill-ok">${s.myBookingStatus}</span>`;
+				} else if (!state.user) {
+					action = `<span class="pill">Sign in to book</span>`;
+				} else if (s.canBook) {
+					action = `<button class="btn-primary" onclick="bookSeat(${f.id}, ${s.id})">Book Seat</button>`;
+				} else if (s.isEnded) {
+					action = `<span class="pill">Ended</span>`;
+				} else if (!f.isOpen) {
+					action = `<span class="pill pill-err">Closed</span>`;
+				} else {
+					action = `<span class="pill pill-err">Full</span>`;
+				}
+
+				const walkInTag = s.isWalkInPhase ? ` · <span style="color:var(--warn)">30m Walk-in open</span>` : "";
+				return `
+					<div class="slot-row">
+						<div class="slot-meta">
+							<strong>${s.label} (${s.startTime}–${s.endTime})</strong>
+							<small>${s.remainingSeats} / ${s.maxCapacity} seats left${walkInTag}</small>
+						</div>
+						<div>${action}</div>
+					</div>
+				`;
+			}).join("");
+
+			return `
+				<div class="card" style="background: rgba(6,16,48,0.65);">
+					<div class="row" style="justify-content: space-between;">
+						<h3>${f.name}</h3>
+						${badge}
+					</div>
+					<p style="margin:6px 0 8px; font-size:0.8rem; color:var(--muted);">${f.closureReason || f.description}</p>
+					${slotsHtml}
+				</div>
+			`;
+		}).join("");
+	}
+
+	async function bookSeat(facilityId, timeSlotId) {
+		const res = await api("/api/bookings", {
+			method: "POST",
+			body: JSON.stringify({ facilityId, timeSlotId, bookingDate: state.selectedDate })
+		});
+		toast(res.data.message || "Done", res.ok ? "ok" : "err");
+		await init();
+	}
+
+	async function cancelBooking(id) {
+		const res = await api(`/api/bookings/${id}/cancel`, { method: "POST" });
+		toast(res.data.message || "Cancelled", res.ok ? "ok" : "err");
+		await init();
+	}
+
+	async function loadMyBookings() {
+		const res = await api("/api/bookings/mine");
+		const el = document.getElementById("myBookingsBody");
+		if (!res.ok || !res.data.length) {
+			el.innerHTML = `<p style="color:var(--muted); font-size:0.84rem;">No bookings yet.</p>`;
+			return;
+		}
+		el.innerHTML = `
+			<table>
+				<thead><tr><th>Date</th><th>Facility</th><th>Slot</th><th>Status</th><th>Action</th></tr></thead>
+				<tbody>
+					${res.data.map(b => `
+						<tr>
+							<td>${b.bookingDate}</td>
+							<td>${b.facilityName}</td>
+							<td>${b.slotLabel} (${b.timeRange})</td>
+							<td><span class="pill ${b.status === "Confirmed" || b.status === "CheckedIn" ? "pill-ok" : "pill-warn"}">${b.status}</span></td>
+							<td>${b.status === "Confirmed" ? `<button class="btn-err" onclick="cancelBooking(${b.id})">Cancel</button>` : (b.note || "—")}</td>
+						</tr>
+					`).join("")}
+				</tbody>
+			</table>
+		`;
+	}
+
+	async function loadAdminRoster() {
+		const res = await api(`/api/admin/roster?date=${encodeURIComponent(state.selectedDate)}`);
+		if (!res.ok) return;
+
+		state.adminFacilities = res.data.facilities;
+		const slotSelect = document.getElementById("walkInSlot");
+		slotSelect.innerHTML = res.data.facilities.flatMap(f =>
+			f.slots.map(s => `<option value="${f.id}:${s.id}">${f.name} · ${s.label} (${s.startTime}-${s.endTime})</option>`)
+		).join("");
+
+		const rosterEl = document.getElementById("adminRosterBody");
+		rosterEl.innerHTML = !res.data.bookings.length
+			? `<p style="color:var(--muted); font-size:0.84rem;">No bookings for ${state.selectedDate}.</p>`
+			: `
+				<table>
+					<thead><tr><th>Facility</th><th>Slot</th><th>Employee</th><th>Status</th><th>Door Action</th></tr></thead>
+					<tbody>
+						${res.data.bookings.map(b => `
+							<tr>
+								<td>${b.facilityName}</td>
+								<td>${b.slotLabel} (${b.timeRange})</td>
+								<td>${b.employeeCode} · ${b.employeeName}</td>
+								<td><span class="pill ${b.status === "CheckedIn" || b.status === "WalkIn" ? "pill-ok" : b.status === "NoShow" ? "pill-err" : "pill-warn"}">${b.status}</span></td>
+								<td>
+									${b.status === "Confirmed"
+										? `<button class="btn-ok" onclick="checkIn(${b.id})">Check-in</button> <button class="btn-err" onclick="cancelBooking(${b.id})">Cancel</button>`
+										: (b.note || "—")}
+								</td>
+							</tr>
+						`).join("")}
+					</tbody>
+				</table>
+			`;
+
+		document.getElementById("adminFacilitiesBody").innerHTML = res.data.facilities.map(f => `
+			<div class="card" style="background: rgba(6,16,48,0.65);">
+				<div class="row" style="justify-content:space-between; margin-bottom:10px;">
+					<strong>${f.name}</strong>
+					<span class="pill ${f.isOpen ? "pill-ok" : "pill-err"}">${f.isOpen ? "Open" : "Closed"}</span>
+				</div>
+				<div class="row">
+					<label style="font-size:0.78rem; color:var(--sub);">Max:</label>
+					<input id="cap-${f.id}" type="number" min="1" max="200" value="${f.maxCapacity}" style="width:74px;" />
+					<button onclick="updateFacility(${f.id}, ${f.isOpen})">Save Quota</button>
+					<button class="${f.isOpen ? "btn-err" : "btn-ok"}" onclick="updateFacility(${f.id}, ${!f.isOpen})">${f.isOpen ? "Close Room" : "Open Room"}</button>
+				</div>
+			</div>
+		`).join("");
+	}
+
+	async function checkIn(id) {
+		const res = await api(`/api/admin/bookings/${id}/checkin`, { method: "POST" });
+		toast(res.data.message || "Checked in", res.ok ? "ok" : "err");
+		await init();
+	}
+
+	async function registerWalkIn() {
+		const [facilityId, timeSlotId] = document.getElementById("walkInSlot").value.split(":").map(Number);
+		const employeeCode = document.getElementById("walkInCode").value;
+		const employeeName = document.getElementById("walkInName").value;
+		const res = await api("/api/admin/walkin", {
+			method: "POST",
+			body: JSON.stringify({ facilityId, timeSlotId, bookingDate: state.selectedDate, employeeCode, employeeName })
+		});
+		toast(res.data.message || "Walk-in saved", res.ok ? "ok" : "err");
+		if (res.ok) {
+			document.getElementById("walkInCode").value = "";
+			document.getElementById("walkInName").value = "";
+		}
+		await init();
+	}
+
+	async function updateFacility(id, isOpen) {
+		const maxCapacity = Number(document.getElementById(`cap-${id}`).value);
+		const res = await api(`/api/admin/facilities/${id}`, {
+			method: "PUT",
+			body: JSON.stringify({ isOpen, maxCapacity })
+		});
+		toast(res.data.message || res.data.error || "Updated", res.ok ? "ok" : "err");
+		await init();
+	}
+
+	init();
+</script>
+</body>
+</html>
